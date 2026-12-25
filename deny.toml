@@ -8,10 +8,14 @@
 # whitelist for the entire dependency graph.
 
 [advisories]
-# RUSTSEC vulnerability advisories fail the build; unmaintained crates only
-# warn, since a transitive dep can go unmaintained without an available fix.
-vulnerability = "deny"
-unmaintained = "warn"
+# RUSTSEC vulnerability advisories are always denied (the `vulnerability` key
+# was removed in cargo-deny 0.21; older versions also deny by default).
+# Unmaintained-crate advisories are reported across the whole graph ("all")
+# but do not fail the build, since a transitive dep can go unmaintained
+# without an available fix. Valid values for `unmaintained` in cargo-deny
+# >= 0.18: "all", "workspace", "transitive", "none". ("warn" was removed and
+# now fails config parsing.)
+unmaintained = "all"
 
 [licenses]
 # Everything not in this list is denied by default, including all
@@ -24,6 +28,8 @@ allow = [
     "ISC",
     "Zlib",
     "CC0-1.0",
+    # Permissive license used by unicode-ident (via proc-macro2 / serde_derive).
+    "Unicode-3.0",
 ]
 
 [bans]
