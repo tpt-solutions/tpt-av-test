@@ -65,6 +65,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      # Cargo.lock is gitignored, so a fresh checkout has none. audit-check
+      # passes `--file Cargo.lock` to cargo-audit and parses its stdout as
+      # JSON; without a lockfile cargo-audit prints nothing and the step fails
+      # with "Unexpected end of JSON input". Generate one first.
+      - run: cargo generate-lockfile
       # Defense-in-depth alongside `cargo deny check` (which also enforces
       # the [advisories] section in deny.toml): this queries the live
       # RustSec advisory database directly on every run.
