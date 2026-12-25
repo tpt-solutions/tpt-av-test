@@ -45,9 +45,16 @@ use tpt_av_test_reference::audio::assert_bit_exact_vs_ffmpeg;
 
 #[test]
 fn wav_decoder_matches_ffmpeg() {
-    assert_bit_exact_vs_ffmpeg("tests/fixtures/example.wav", my_decoder::decode);
+    let path = std::path::Path::new("tests/fixtures/example.wav");
+    // Decode with your own decoder first, then compare against FFmpeg's output.
+    let decoded: Vec<f32> = my_decoder::decode(path);
+    assert_bit_exact_vs_ffmpeg(path, &decoded, 48_000, 2, 1e-6).unwrap();
 }
 ```
+
+`assert_bit_exact_vs_ffmpeg` takes the input path, your decoder's `f32` samples,
+the sample rate and channel count to request from FFmpeg, and an absolute
+tolerance. It returns `ReferenceResult<()>`.
 
 New downstream repositories can also scaffold this wiring in one step — see
 [Consumer Template](#consumer-template) below.
@@ -55,8 +62,8 @@ New downstream repositories can also scaffold this wiring in one step — see
 ## Consumer Template
 
 `templates/consumer-crate/` is a [`cargo-generate`](https://cargo-generate.github.io/cargo-generate/)
-template that wires all five harness crates as `dev-dependencies` for a new
-downstream repository:
+template that wires the four harness crates (`reference`, `fuzz`, `benchmark`,
+`mock`) as `dev-dependencies` for a new downstream repository:
 
 ```bash
 cargo install cargo-generate
@@ -77,7 +84,7 @@ are published on every push to `master`:
 
 - **`tpt-cadence`** uses `reference::assert_bit_exact_vs_ffmpeg` to prove WAV/FLAC/Opus decoders match FFmpeg output, and `fuzz::fuzz_parser` to ensure no panics on corrupt files.
 - **`tpt-audio`** uses `benchmark::assert_real_time_safe` to prove the mixer graph allocates zero bytes per callback.
-- **`tpt-visual`** uses `reference::assert_image_similar` to compare compositor output against reference images.
+- **`tpt-visual`** uses `reference::assert_frame_exact` for bit-exact golden-frame comparison of compositor output (`tpt-av-visual-effects/tests/golden_frames.rs`).
 - **`tpt-av-sync`** uses `fuzz::assert_crdt_commutative` to mathematically prove concurrent operations converge.
 - **`tpt-av-control`** uses `mock::MockMidiDevice` to test MIDI parsing in CI without physical hardware.
 
@@ -87,10 +94,16 @@ Every PR to any TPT repository must pass:
 
 - `cargo test` — all unit and integration tests.
 - `cargo fmt --all -- --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings` — lint gate.
-- `cargo fuzz run pcm_bytes_to_f32` — 60 seconds of libFuzzer against `tpt-av-test-fuzz/fuzz/fuzz_targets/pcm_bytes_to_f32.rs`, seeded from `tpt-av-test-fuzz/fuzz/corpus/pcm_bytes_to_f32/`.
+- `cargo fuzz run --fuzz-dir tpt-av-test-fuzz/fuzz pcm_bytes_to_f32 -- -max_total_time=60` — 60 seconds of libFuzzer against `tpt-av-test-fuzz/fuzz/fuzz_targets/pcm_bytes_to_f32.rs`, seeded from `tpt-av-test-fuzz/fuzz/corpus/pcm_bytes_to_f32/`.
 - `cargo bench` — real-time safety benchmarks; fails on any detected allocation.
-- `cargo deny check` — no copyleft dependencies in the lockfile; also enforces the RUSTSEC advisory policy in `deny.toml`.
+- `cargo deny --all-features check` — no copyleft dependencies in the lockfile; also enforces the RUSTSEC advisory policy in `deny.toml`. Runs with a pinned cargo-deny 0.21.0.
 - `cargo audit` (via `rustsec/audit-check`) — defense-in-depth advisory scan against the live RustSec database.
+
+## Minimum Supported Rust Version
+
+The workspace targets Rust **1.75** (`rust-version` in `Cargo.toml`). The
+`image` dependency is pinned below 0.25.8 to keep that floor; see the comment in
+the workspace `Cargo.toml` before bumping it.
 
 See [DESIGN.md](DESIGN.md) for the full design documentation.
 

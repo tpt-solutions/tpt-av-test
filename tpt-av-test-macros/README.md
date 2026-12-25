@@ -16,7 +16,7 @@ This crate is not meant to be depended on directly — it is re-exported as
 
 ```rust,ignore
 #[test]
-#[tpt_av_test_macros::bench_real_time(max_duration = "11ms")]
+#[tpt_av_test_benchmark::bench_real_time(max_duration = "11ms")]
 fn mixer_512_sample_callback_is_rt_safe() {
     let mut buffer = vec![0.0f32; 512 * 2];
     for sample in &mut buffer {

@@ -26,9 +26,9 @@ tpt-av-test-mock = { git = "https://github.com/tpt-solutions/tpt-av-test" }
 ```rust,ignore
 use tpt_av_test_mock::midi_port::MockMidiDevice;
 
-let mut device = MockMidiDevice::new();
-device.inject(&[0x90, 60, 127]); // note-on, middle C, full velocity
-let received = device.try_recv().expect("message queued");
+let device = MockMidiDevice::new();
+device.inject_bytes(&[0x90, 60, 127]); // note-on, middle C, full velocity
+let received = device.try_recv().unwrap().expect("message queued");
 ```
 
 ## License

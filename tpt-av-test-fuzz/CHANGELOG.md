@@ -2,6 +2,13 @@
 
 All notable changes to `tpt-av-test-fuzz` are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- The `fuzz/` cargo-fuzz target crate declares its own `[workspace]`, so
+  `cargo fuzz` runs without a workspace mismatch error.
+
 ## [0.1.0] — 2026-09-21
 
 Initial release.

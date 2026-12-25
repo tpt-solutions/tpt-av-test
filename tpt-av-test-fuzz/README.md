@@ -29,9 +29,9 @@ tpt-av-test-fuzz = { git = "https://github.com/tpt-solutions/tpt-av-test" }
 ```rust,ignore
 use tpt_av_test_fuzz::fuzz_parser_never_panics;
 
-fuzz_parser_never_panics!(my_parser_never_panics, |data: &[u8]| {
-    let _ = my_crate::parse(data);
-});
+// Calls `my_crate::parse` on deterministically generated inputs and fails
+// the test if it panics.
+fuzz_parser_never_panics!(parser: my_crate::parse, input: &bytes);
 ```
 
 ## License

@@ -30,14 +30,19 @@ use tpt_av_test_reference::audio::assert_bit_exact_vs_ffmpeg;
 
 #[test]
 fn decoder_matches_ffmpeg() {
-    assert_bit_exact_vs_ffmpeg("tests/fixtures/tone.wav", |path| {
-        my_decoder::decode_to_pcm(path)
-    });
+    let path = std::path::Path::new("tests/fixtures/tone.wav");
+    let decoded: Vec<f32> = my_decoder::decode_to_pcm(path);
+    // sample rate, channel count, absolute tolerance
+    assert_bit_exact_vs_ffmpeg(path, &decoded, 48_000, 2, 1e-6).unwrap();
 }
 ```
 
-Requires `ffmpeg` (and, for `libsndfile` module functions, `sndfile-info`/`sox`/`ffprobe`)
-to be present on `PATH`.
+FFmpeg is decoded at the file's native channel layout; `channels` is not
+forwarded as `-ac`, so verify channel counts against the output length.
+
+The `audio` module requires `ffmpeg` on `PATH`. The `libsndfile` module needs
+`ffprobe` (stream metadata) and `sox` (`sox_summary`). The `image` module
+reads PNG references directly and needs no external tool.
 
 ## License
 
