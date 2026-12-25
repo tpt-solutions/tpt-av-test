@@ -53,10 +53,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - uses: EmbarkStudios/cargo-deny-action@9b7d65878c2d28c8e3c16e30bf555c29abe505bd # v2.0.11
+      # Installs a pinned cargo-deny rather than using cargo-deny-action, whose
+      # bundled cargo-deny cannot parse newer advisories (e.g. CVSS 4.0).
+      - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
-          command: check
-          arguments: --all-features
+          tool: cargo-deny@0.21.0
+      - run: cargo deny --all-features check
 
   audit:
     name: cargo audit
